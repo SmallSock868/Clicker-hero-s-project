@@ -8,12 +8,13 @@ const species=s=>s%10===0?5:[0,1,2,3,4,2,0,3,1][(s-1)%10];
 const fresh=()=>({s:1,h:30,g:0,b:0,e:0,p:0,q:0,c:0,f:false,a:false});
 let r=fresh(), prefs={map:0,quiet:false,lite:matchMedia('(prefers-reduced-motion: reduce)').matches,numbers:true};
 try {
- const old=JSON.parse(localStorage.ember1||'null');
+ const old=window.self===window.top&&JSON.parse(localStorage.ember1||'null');
  if(old&&old.s>0&&old.h>0) Object.assign(r,old);
- Object.assign(prefs,JSON.parse(localStorage.emberView||'{}'));
+ if(window.self===window.top)Object.assign(prefs,JSON.parse(localStorage.emberView||'{}'));
 } catch {}
 let storageOK=true;
 function save(){
+ if(window.self!==window.top)return;
  try{localStorage.ember1=JSON.stringify(r);localStorage.emberView=JSON.stringify(prefs)}
  catch{if(storageOK)notify('Device storage unavailable');storageOK=false}
 }
@@ -226,14 +227,14 @@ const atlas=[
  [0,875,389,318],[325,838,436,384],[774,824,480,415]
 ];
 const heights=[.166,.174,.168,.155,.207,.249];
-let W=0,H=0,U=0,X=0,Y=0,heroX=0,heroY=0,foeHeight=0,gutter=0;
+let needsPaint=true,W=0,H=0,U=0,X=0,Y=0,heroX=0,heroY=0,foeHeight=0,gutter=0;
 const rand=(a,b)=>a+(b-a)*Math.random();
 const pollen=Array.from({length:48},()=>[Math.random(),Math.random(),rand(.45,1),rand(0,6.28)]);
 function resize(){
- W=field.clientWidth;H=field.clientHeight;
+ needsPaint=true; W=field.clientWidth;H=field.clientHeight;
  const res=Math.min(devicePixelRatio||1,2,2200/Math.max(W,H));
  field.width=Math.round(W*res);field.height=Math.round(H*res);ctx.setTransform(res,0,0,res,0,0);
- U=Math.min(H,W*1.04);
+ U=Math.min(H,W*1.21);
 }
 new ResizeObserver(resize).observe(field);resize();
 function burst(amount,fire){
@@ -260,8 +261,8 @@ function sprite(idx,x,y,h,angle=0){
  ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(ratio,ratio);ctx.translate(-sw/2,-sh);
  if(idx===6||idx===7){
   ctx.beginPath();
-  const line=idx===6?[[0,0],[sw,0],[sw,75],[313,181],[309,sh],[0,sh]]:
-    [[0,0],[sw,0],[sw,sh],[0,sh],[0,200],[80,104],[80,0]];
+  const line=idx===6?[[0,0],[sw,0],[sw,137],[309,153],[309,sh],[0,sh]]:
+    [[0,0],[sw,0],[sw,sh],[0,sh],[0,190],[47,180],[47,96],[80,60],[80,0]];
   line.forEach(([a,b])=>ctx.lineTo(a,b));ctx.closePath();ctx.clip()
  }
  ctx.drawImage(actors,sx,sy,sw,sh,0,0,sw,sh);ctx.restore()
@@ -332,7 +333,7 @@ function effects(){
  for(const p of labels){
   const t=(now-p.born)/.78,scale=prefs.lite?1:1+.27*Math.sin(Math.min(1,t*4)*Math.PI);
   const size=Math.max(18,U*(p.fire?.071:p.gold?.039:.052))*scale;
-  ctx.save();ctx.translate(p.x+U*(prefs.lite?0:p.dir*t*.16),p.y-U*(prefs.lite?0:t*.14));
+  ctx.save();ctx.translate(p.x+U*(prefs.lite?0:p.dir*t*.22),p.y-U*(prefs.lite?0:t*.118));
   ctx.rotate(p.gold?-.08:-.13);ctx.globalAlpha=clamp((1-t)*3);
   ctx.textAlign='center';ctx.lineJoin='round';ctx.font='700 '+size+'px Quest,sans-serif';ctx.lineWidth=size*.18;
   ctx.strokeStyle=p.fire?'#991d33':'#452037';ctx.strokeText(p.amount,0,size*.055);
@@ -353,7 +354,7 @@ function render(dt){
  const center=gutter+span*.49, sep=Math.min(.26*span,.147*U);
  heroX=center-sep*1.09;X=center+sep*.88;
  heroY=road(heroX);Y=road(X);
- const step=Math.min(.36*span,.36*U);
+ const step=Math.min(.328*span,.36*U);
  const impact=prefs.lite?0:clamp(1-age/.20);
  for(let i=3;i>=0;i--){
   const type=species(r.s+i),x=X+(i+moving)*step,h=heights[type]*U*(i===0?1:.84);
@@ -387,6 +388,7 @@ function render(dt){
 let last=0;
 function frame(time){
  const delta=last===0?0:Math.max(0,time-last);last=time;
+ if(paused&&field.width&&needsPaint){render(0);needsPaint=false}
  if(!paused){
   const dt=Math.min(.06,delta/1000);now+=dt;acc+=Math.min(delta,3600000);
   if(acc>=100){
