@@ -150,3 +150,22 @@ button:focus-visible{outline:3px solid white;outline-offset:3px}
  .globe b{font-size:.295em}
  #route{width:72vw}
 }
+/* Reserve space for the open tray without shrinking the scene or obscuring skills. */
+@media (orientation:landscape) {
+ #game:has(#drawer:not([hidden])){
+  --edge:calc(var(--left) + var(--rail) + 12px + clamp(275px,25vw,400px));
+  --free:calc(100vw - var(--edge) - var(--right));
+ }
+ #game:has(#drawer:not([hidden])) #hud{
+  left:calc(var(--edge) + var(--free)*.5);
+  --slot:min(8.6vh,83px,calc(var(--free)/10.8));
+  --gap:calc(var(--slot)*.1)
+ }
+}
+@media (orientation:landscape) and (max-height:540px){
+ #game:has(#drawer:not([hidden])){--edge:calc(var(--left) + var(--rail) + 12px + clamp(248px,25vw,400px))}
+ #game:has(#drawer:not([hidden])) #hud{--slot:min(10.4vh,calc(var(--free)/10.8))}
+ #game:has(#drawer:not([hidden])) #route{left:calc(var(--edge) + var(--free)*.5);width:min(33vw,calc(var(--free) - 14em));min-width:0;font-size:min(1.12em,calc(var(--free)/33))}
+ #game:has(#drawer:not([hidden])) #totals{left:var(--edge);font-size:min(1.05em,calc(var(--free)/34))}
+ #game:has(#drawer:not([hidden])) #tools{font-size:min(1em,calc(var(--free)/34))}
+}
