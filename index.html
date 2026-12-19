@@ -1,0 +1,35 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Emberwake</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b101d;color:#ede9da;font:16px system-ui}main{max-width:950px;margin:auto;padding:4vw}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}header,footer{padding:18px 0;color:#9aaac0}a{color:#79ddce}h1{font:24px Georgia;letter-spacing:4px;color:#ffc783}article{display:grid;grid-template-columns:1.35fr 1fr;gap:20px}section,aside{border-radius:20px;background:#141f32;padding:22px}section{background:radial-gradient(ellipse at center,#294460,#111a2c 70%);text-align:center}h2{font:32px Georgia;margin:12px}small{color:#abc1d7}button{cursor:pointer;color:inherit;background:#21334a;border:1px solid #354961;padding:13px;border-radius:10px;font:inherit;width:100%;margin:4px 0;touch-action:manipulation}button:disabled{opacity:.55;cursor:default}button:enabled:hover{border-color:#ffc783}button:active{transform:scale(.97)}#enemy{background:none;border:0;padding:0;height:235px;color:#80ebdc}svg{height:100%;filter:drop-shadow(0 0 16px currentColor);animation:float 3s ease-in-out infinite}@keyframes float{50%{transform:translateY(-9px)}}progress{width:100%;accent-color:#ffb975}#strike{background:#ffc783;color:#101928}aside p{color:#ffc783}footer{font-size:13px}@media(max-width:680px){article{grid-template-columns:1fr}#enemy{height:150px}h1{font-size:17px}section,aside{padding:14px}}
+</style>
+<main><header><h1>EMBERWAKE</h1><span id=wallet></span></header>
+<article><section><small id=stage></small><h2 id=nameplate></h2>
+<button id=enemy aria-label=Strike><svg viewBox="0 0 220 220"><g fill="currentColor"><path id=shape /><circle cx="110" cy="110" r="63" fill="#101a30" stroke="currentColor" stroke-width="4"/><path d="M66 110Q110 60 154 110Q110 160 66 110"/><circle cx="110" cy="110" r="17" fill="#101a30"/><circle cx="117" cy="103" r="5"/></g></svg></button>
+<progress id=life></progress><div class=row><small id=hp></small><small id=dps></small></div><p><button id=strike>Strike</button><button id=flare></button></p></section>
+<aside><small>THE FORGE</small><button id=blade></button><button id=forge></button><button id=cast></button><p id=skills></p><button id=force></button><button id=bounty></button><p id=embers></p><button id=reset></button><small>Rekindle to trade run progress for +25% permanent damage per ember.</small></aside></article>
+<footer><span id=status>Autosaves on this device</span><a href="Emberwake.zip" download>Godot source ↓</a></footer></main>
+<script>
+const el=id=>document.getElementById(id),fmt=x=>x>=10000?x.toExponential(2):Number(x.toFixed(1)).toLocaleString()
+const fresh=()=>({s:1,h:30,g:0,b:0,e:0,p:0,q:0,c:0,f:false,a:false})
+let r=fresh()
+try{Object.assign(r,JSON.parse(localStorage.ember1||'{}'))}catch{}
+function save(){try{localStorage.ember1=JSON.stringify(r)}catch{el('status').textContent='Saving unavailable'}}
+const boss=()=>r.s%10===0,max=()=>30*1.12**(r.s-1)*(boss()?5:1),damage=()=>6*1.18**r.b*1.35**Math.floor(r.b/10)*(1+.25*r.e)*1.22**r.p,cost=()=>Math.ceil(12*1.22**r.b),points=()=>Math.floor((r.s-1)/10)-r.p-r.q,reward=()=>Math.floor(((r.s-1)/30)**1.5)
+function buy(){if(r.g>=cost()){r.g-=cost();r.b++}}
+function hit(x){r.h-=x;if(r.h<=0){r.g+=Math.ceil(6*1.095**(r.s-1)*(boss()?4:1)*1.32**r.q);r.s++;r.h=max();if(r.f)while(r.g>=cost())buy()}}
+function flare(){if(r.c>=100){r.c=0;hit(8*damage())}}
+function tick(){r.c=Math.min(100,r.c+1);if(r.a&&boss())flare();hit(.1*damage())}
+const strike=()=>hit(.45*damage())
+for(const [id,fn] of Object.entries({strike,enemy:strike,blade:buy,flare,forge:()=>r.f=!r.f,cast:()=>r.a=!r.a,force:()=>points()>0&&r.p++,bounty:()=>points()>0&&r.q++,reset:()=>{if(reward()&&confirm('Reset stage, gold, blade and skills for '+reward()+' embers?'))r={...fresh(),e:r.e+reward(),a:r.a,f:r.f}}}))el(id).onclick=()=>{fn();draw();save()}
+function set(id,text,lock=false){el(id).textContent=text;el(id).disabled=lock}
+function draw(){
+set('wallet',fmt(r.g)+' gold');set('stage','STAGE  '+r.s+'   /   '+(boss()?'BOSS':'WILDS'))
+set('nameplate',boss()?'Crown of Cinders':['Mistling','Coal Eye','Thorn Wisp'][r.s%3])
+el('enemy').style.color=boss()?'#ffb75c':['#80ebdc','#fc947c','#bc97ff'][r.s%3]
+el('life').max=max();el('life').value=r.h;set('hp',fmt(r.h)+' / '+fmt(max())+' HP');set('dps',fmt(damage())+' DPS')
+set('flare',r.c===100?'Flare  ·  8× damage':'Flare  ·  '+((100-r.c)/10).toFixed(1)+'s',r.c<100)
+set('blade','Blade '+r.b+'  ↑  '+fmt(cost())+' gold',r.g<cost());set('forge','Auto forge  ·  '+(r.f?'On':'Off'));set('cast','Auto flare on bosses  ·  '+(r.a?'On':'Off'))
+set('skills',points()+' skill points · 1 per boss');set('force','Force '+r.p+'  ·  +22% damage',!points());set('bounty','Bounty '+r.q+'  ·  +32% gold',!points());set('embers',r.e+' embers  ·  +'+25*r.e+'% DPS');set('reset',reward()?'Rekindle  ·  +'+reward()+' embers':'Rekindle after stage 30',!reward())}
+el('shape').setAttribute('d',Array.from({length:24},(_,i)=>{let t=i*Math.PI/12,x=i%2?50:95;return(i?'L':'M')+(110+x*Math.cos(t))+' '+(110+x*Math.sin(t))}).join('')+'Z')
+draw();let last=Date.now();setInterval(()=>{let now=Date.now(),steps=Math.min(36000,Math.floor((now-last)/100));if(steps>0){last+=steps*100;while(steps--)tick();draw()}},100);setInterval(save,5000);addEventListener('pagehide',save)
+</script></html>
